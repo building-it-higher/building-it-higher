@@ -32,6 +32,6 @@ First early collab candidate: **Shadow DAOs** — the NFT can already be used to
 
 ## Ownership
 
-This project is meant to be shared, not single-owned. It starts under Mike's account for setup and is being moved to the `building-it-higher` GitHub Organization, where Jenna, Zee, and Mike hold ownership equally. Volunteers are folded in as contributors as they help.
+This project is meant to be shared, not single-owned. It lives in the `building-it-higher` GitHub Organization — created 2026-12-05, with Mike as founding owner and Jenna and Zee being added as owners with equal control the moment their GitHub usernames land. Volunteers are folded in as contributors as they help.
 
 *XAO DAO is a Wyoming DAO LLC doing on-chain governance for XRPL. Membership is via NFT. This is a community project by members, not an official XAO DAO product.*
