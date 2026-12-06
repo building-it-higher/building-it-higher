@@ -1,0 +1,23 @@
+# Secrets — never commit these, ever
+.env
+.env.*
+*.key
+*.pem
+*.seed
+seeds*
+*secret*
+credentials*
+.keys.json
+*.age
+
+# Dependencies / build output
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
