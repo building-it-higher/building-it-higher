@@ -4,7 +4,7 @@
 - Change ID: 2026-12-09-add-owner-instructions
 - Author: Codex
 - Review: Human owner review pending.
-- Issue and pull request: Pending filing.
+- Issue: #1. See the linked pull request for review and CI evidence.
 
 ## Added
 
