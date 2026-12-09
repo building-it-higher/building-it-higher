@@ -1,5 +1,6 @@
 import {el,p,tag,heading,link,tabs} from './view.mjs';
 import {examples,fixtureState,passportStates} from './passport.mjs';
+import { officialHandoff } from './handoff.mjs';
 
 const PRODUCT_NAME='XAOcommons';
 document.querySelector('[data-name]').textContent=PRODUCT_NAME;
@@ -55,10 +56,7 @@ function brief(item){
       ['Source',()=>el('div',{class:'provenance stack'},el('h2',{},'Source and evidence'),p(source.excerpt),source.source&&el('a',{href:source.source,target:'_blank',rel:'noopener noreferrer'},'Read source'),p('Reviewed observation · '+stamp(source.observed)),p('Source SHA-256 · '+source.hash),
         stale(item)&&el('div',{},el('h3',{},'Latest observation'),p(o.excerpt),p(stamp(o.observed))),
         el('h3',{},'Publication history'),...item.revisions.map(r=>el('p',{},'Revision '+r.number+' · '+stamp(r.published)+' · '+r.editor+' → '+r.reviewer+' → '+r.publisher,el('br'),r.hash)))]
-    ]),handoffView(item)];
-}
-function handoffView(item){
-  return section('Official participation',p('Route information is pending verification.'));
+    ]),officialHandoff(item)];
 }
 function passport(){
   const choose=el('select',{id:'fixture'},...passportStates.map(([key,label],i)=>el('option',{value:i},label)));
