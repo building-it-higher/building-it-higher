@@ -1,7 +1,9 @@
 import { empty,observe,draft,transition } from './catalog.mjs';
+import {addHistoricalBrief} from './historical.mjs';
 
 export function initialState() {
   const state=empty();
+  addHistoricalBrief(state);
   const fixtures=[
     ['handbook','Translate the community handbook','Example decision window open','open','exact','Make the handbook available in a second language.','Readers could use the handbook in more settings. Volunteers would need time for independent translation review.'],
     ['reports','Make treasury updates easier to follow','Example decision window open','open','list','Use a consistent format for treasury reports.','A common format makes comparisons easier. It adds review work for each reporting period.'],

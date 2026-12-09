@@ -28,7 +28,8 @@ const officialHosts = ['app.xaodao.io','xaodao.io','www.xaodao.io'];
 export function safeSource(url) {
   const u = new URL(url);
   demand(u.protocol === 'https:' && !u.username && !u.password && !u.port && !u.search && !u.hash, 'Source requires a clean HTTPS URL');
-  demand(officialHosts.includes(u.hostname), 'Source host needs review');
+  const daoAnnouncement = u.hostname === 'x.com' && /^\/XAODAOLLC\/status\/\d+$/.test(u.pathname);
+  demand(officialHosts.includes(u.hostname) || daoAnnouncement, 'Source host needs review');
   return url;
 }
 export function checkObservation(o) {
@@ -37,6 +38,7 @@ export function checkObservation(o) {
   timestamp(o.observed);
   demand(['idea','open','closed','unconfirmed'].includes(o.stage), 'Invalid stage');
   demand(['fixture','public source'].includes(o.mode), 'Invalid evidence mode');
+  demand(typeof o.source==='string','Source URL must be text');
   if(o.source) safeSource(o.source);
   else demand(o.mode==='fixture','A public source needs its URL');
   demand(['exact','list','unavailable'].includes(o.route), 'Invalid route');
@@ -59,7 +61,7 @@ export function proposal(state,id) {
   const p=state.proposals.find(p=>p.id===id); demand(p,'Unknown proposal'); return p;
 }
 export function observe(state,id,observation) {
-  demand(/^[a-z0-9][a-z0-9-]{0,59}$/.test(id),'Invalid proposal ID');
+  demand(typeof id==='string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(id),'Invalid proposal ID');
   checkObservation(observation);
   let p=state.proposals.find(item=>item.id===id);
   if(!p){p={id,observations:[],revisions:[]};state.proposals.push(p);}
