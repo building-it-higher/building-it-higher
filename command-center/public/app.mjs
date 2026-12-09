@@ -29,7 +29,7 @@ function today(){
   const o=current(featured);
   return [heading('Community desk','Today','Read the evidence behind the decisions that affect the community.'),
     el('section',{class:'hero feature'},el('p',{class:'eyebrow'},'Featured Brief · '+o.mode),el('h2',{},o.title),p(last(featured).body.summary),
-    el('div',{class:'actions'},link('Read the Brief','#brief/'+featured.id),tag(o.status))),
+    el('div',{class:'actions'},link('Read the Brief','#brief/'+featured.id),tag(o.status)),el('p',{class:'meta'},'Observed '+stamp(o.observed))),
     section('On the desk',...list.filter(p=>p.id!==featured.id).map(row))];
 }
 function proposals(){
