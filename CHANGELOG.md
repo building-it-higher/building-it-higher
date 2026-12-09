@@ -8,3 +8,4 @@
 - Codex · Add eight consumer Passport fixtures and precedence checks. [Change record](records/changes/2026-12-09-package-2/change-record.md)
 - Codex · Build the proposal desk and revision-bound Brief workflow. [Change record](records/changes/2026-12-09-package-3/change-record.md)
 - Codex · Add distinct route states and screen-only handoff receipts. [Change record](records/changes/2026-12-09-package-4/change-record.md)
+- Codex · Implement the local editorial workspace and protected publication workflow. [Change record](records/changes/2026-12-09-package-5/change-record.md)

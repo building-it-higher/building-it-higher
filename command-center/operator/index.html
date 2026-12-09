@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Editorial console · XAOcommons</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/console.mjs"></script>
+</head>
+<body>
+  <a href="#content" class="skip">Skip to editorial workspace</a>
+  <header class="app-header">
+    <span class="brand"><span class="mark" aria-hidden="true">✳</span> XAOcommons</span>
+    <span class="edition">Local fixture console</span>
+  </header>
+  <div class="app-layout">
+    <aside aria-label="Fixture session">
+      <div class="stack panel">
+        <label>Fixture role
+          <select id="actor">
+            <option value="editor">Editor</option>
+            <option value="reviewer">Reviewer</option>
+            <option value="publisher">Publisher</option>
+          </select>
+        </label>
+        <p class="meta">Switch roles to rehearse the editorial workflow on this computer.</p>
+        <button id="refresh" type="button">Refresh data</button>
+        <details>
+          <summary>Display settings</summary>
+          <div class="fields">
+            <label>Theme
+              <select id="theme">
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <label>Reading size
+              <select id="reading">
+                <option value="standard">Standard</option>
+                <option value="large">Large</option>
+              </select>
+            </label>
+          </div>
+        </details>
+      </div>
+    </aside>
+    <main id="content" tabindex="-1">
+      <div id="intro"></div>
+      <p id="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p id="error" role="alert" aria-atomic="true"></p>
+      <div id="workspace"><p>Loading editorial records…</p></div>
+    </main>
+  </div>
+</body>
+</html>

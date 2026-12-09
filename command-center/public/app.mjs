@@ -5,6 +5,7 @@ import { officialHandoff } from './handoff.mjs';
 const PRODUCT_NAME='XAOcommons';
 document.querySelector('[data-name]').textContent=PRODUCT_NAME;
 const main=document.querySelector('main');
+document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();main.focus();});
 const nav=document.querySelector('nav');
 const spokes=[['today','Today'],['proposals','Proposals'],['directory','Directory'],['inbox','Inbox'],['more','More']];
 const last=p=>p.revisions.at(-1);
