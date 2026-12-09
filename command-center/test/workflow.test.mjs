@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import {empty,digest,publicCatalog,changed} from '../lib/catalog.mjs';
+import {empty,digest,publicCatalog,changed,timestamp,checkBody} from '../lib/catalog.mjs';
 import {initialState} from '../lib/seed.mjs';
 import {apply} from '../lib/editorial.mjs';
 import {pack,previewArchive,restore} from '../lib/portable.mjs';
@@ -13,6 +13,36 @@ import {serve} from '../lib/server.mjs';
 function draftBase(p,existing) {
   return {source:p.observations.at(-1).hash, draft:existing?.hash??null, revision:p.revisions.at(-1)?.hash??null};
 }
+
+test('observations and tasks require real calendar dates, including leap years',()=>{
+ const state=initialState(),p=state.proposals[0],body=structuredClone(p.revisions[0].body);
+ const {hash,...observation}=p.observations[0];
+ for(const day of ['2027-02-30','1900-02-29','2028-04-31','2028-00-01','2028-01-00']){
+   assert.throws(()=>apply(state,{id:'date-check',action:'observe',actor:'editor',observation:{...observation,observed:day+'T12:34:56Z'}}),/Invalid UTC timestamp/);
+   body.tasks[0].due=day;
+   assert.throws(()=>checkBody(body),/Invalid due date/);
+ }
+ assert.equal(state.proposals.some(item=>item.id==='date-check'),false);
+ for(const day of ['2000-02-29','2028-02-29','2028-04-30']){
+   assert.equal(timestamp(day+'T12:34:56.789Z'),day+'T12:34:56.789Z');
+   body.tasks[0].due=day;
+   checkBody(body);
+ }
+ body.tasks[0].due='Unscheduled';
+ checkBody(body);
+});
+
+test('archive inspection and restore reject an impossible publication date with matching hashes',()=>{
+ const archive=pack(initialState()),revision=archive.catalog.proposals[0].revisions[0];
+ revision.published='2027-02-30T12:00:00Z';
+ const {hash,...content}=revision;
+ revision.hash=digest(content);
+ archive.sha256=digest(archive.catalog);
+ assert.throws(()=>previewArchive(archive),/Invalid UTC timestamp/);
+ const destination=empty();
+ assert.throws(()=>restore(destination,archive),/Invalid UTC timestamp/);
+ assert.deepEqual(destination,empty());
+});
 
 test('preview checks the public archive and reports exactly what a restore would import',()=>{
  const archive=pack(initialState()),before=structuredClone(archive);

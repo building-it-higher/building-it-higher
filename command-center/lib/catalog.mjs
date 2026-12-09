@@ -19,8 +19,15 @@ export function plain(value, max=2400) {
   demand(!/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:cfat_|ghp_|github_pat_|xoxb-)[\w-]{8,}|-----BEGIN .*PRIVATE KEY|\br[1-9A-HJ-NP-Za-km-z]{24,34}\b)/i.test(value), 'Private identifier in public text');
   return value;
 }
+function isCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
 export function timestamp(s) {
-  demand(typeof s === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s) && Number.isFinite(Date.parse(s)), 'Invalid UTC timestamp');
+  const utcFormat = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/;
+  demand(typeof s === 'string' && utcFormat.test(s) &&
+    isCalendarDate(s.slice(0, 10)) && Number.isFinite(Date.parse(s)), 'Invalid UTC timestamp');
   return s;
 }
 export const role = {editor:'Fixture editor', reviewer:'Fixture reviewer', publisher:'Fixture publisher'};
@@ -51,7 +58,7 @@ export function checkBody(body) {
   demand(Array.isArray(body.tasks) && body.tasks.length<=12,'Invalid follow-through list');
   for(const t of body.tasks) {
     fields(t,['label','owner','due','done']); plain(t.label,150); plain(t.owner,100);
-    demand(t.due==='Unscheduled'||/^\d{4}-\d\d-\d\d$/.test(t.due),'Invalid due date');
+    demand(t.due==='Unscheduled'||isCalendarDate(t.due),'Invalid due date');
     demand(typeof t.done==='boolean','Invalid task state');
   }
 }
