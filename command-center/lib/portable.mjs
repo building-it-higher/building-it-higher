@@ -12,8 +12,7 @@ function checkRevision(entry,p,index){
   timestamp(entry.published);checkBody(entry.body);
   demand(p.observations.some(o=>o.hash===entry.sourceHash),'Revision references a missing source');
 }
-export function restore(destination,envelope){
-  demand(!destination.proposals.length&&!destination.drafts.length&&!destination.jobs.length&&!destination.audit.length,'Use an empty restore destination');
+function validateCatalog(envelope){
   fields(envelope,['format','catalog','sha256']);
   demand(envelope.format==='xaocommons-public-v1' && envelope.sha256===digest(envelope.catalog),'Archive checksum mismatch');
   const c=envelope.catalog;fields(c,['schema','rules','proposals']);
@@ -33,5 +32,19 @@ export function restore(destination,envelope){
     }
     p.revisions.forEach((r,i)=>checkRevision(r,p,i));
   }
-  return {...empty(),...structuredClone(c)};
+  return c;
+}
+export function previewArchive(envelope){
+  const catalog=validateCatalog(envelope);
+  return {
+    sha256:envelope.sha256,
+    proposals:catalog.proposals.length,
+    revisions:catalog.proposals.reduce((count,item)=>count+item.revisions.length,0),
+    observations:catalog.proposals.reduce((count,item)=>count+item.observations.length,0),
+    rules:catalog.rules.length
+  };
+}
+export function restore(destination,envelope){
+  demand(!destination.proposals.length&&!destination.drafts.length&&!destination.jobs.length&&!destination.audit.length,'Use an empty restore destination');
+  return {...empty(),...structuredClone(validateCatalog(envelope))};
 }
