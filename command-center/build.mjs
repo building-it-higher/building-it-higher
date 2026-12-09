@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {initialState} from './lib/seed.mjs';
+import {publicCatalog} from './lib/catalog.mjs';
+import {pack,restore} from './lib/portable.mjs';
+import {empty} from './lib/catalog.mjs';
+import {memberAssets} from './lib/http.mjs';
+const root=fileURLToPath(new URL('.',import.meta.url));
+const destination=path.join(root,'dist');
+fs.mkdirSync(destination,{recursive:true});
+const state=process.env.XAO_EXPORT_FILE?restore(empty(),JSON.parse(fs.readFileSync(process.env.XAO_EXPORT_FILE,'utf8'))):initialState();
+const assets=memberAssets.filter(file=>file!=='catalog.json');
+const unexpected=fs.readdirSync(destination).filter(file=>!memberAssets.includes(file));
+if(unexpected.length) throw new Error('The output directory contains unexpected files. Use a clean build directory.');
+for (const file of assets)fs.copyFileSync(path.join(root,'public',file),path.join(destination,file));
+fs.writeFileSync(path.join(destination,'catalog.json'),JSON.stringify(publicCatalog(state))+'\n');
+console.log('Public preview built · '+state.proposals.length+' proposals · '+pack(state).sha256);

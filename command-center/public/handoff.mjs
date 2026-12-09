@@ -20,7 +20,7 @@ export function officialHandoff(item){
   }else if(mode==='exact' && /^https:\/\/app\.xaodao\.io\/proposal\/[0-9a-f-]{36}$/i.test(o.source)){
     const anchor=link(text,o.source);
     anchor.target='_blank';anchor.rel='noopener noreferrer';
-    anchor.onclick=()=>{receipt.textContent='Official proposal link selected at '+new Date().toISOString()+'. Voting activity stays in the official app.';};
+    anchor.onclick=()=>{receipt.textContent='Official proposal link selected at '+new Date().toISOString()+'. The hub does not know whether you voted. Last observed official status: '+o.status+' · '+o.observed;};
     box.append(anchor);
   }else box.append(p('Official destination unavailable.'));
   box.append(receipt);return box;

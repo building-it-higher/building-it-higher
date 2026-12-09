@@ -8,6 +8,7 @@ import {apply} from './editorial.mjs';
 import {fileStore} from './file-store.mjs';
 import {publicRequest,headers,mime} from './http.mjs';
 import {pack,restore} from './portable.mjs';
+import {examples,fixtureState} from '../public/passport.mjs';
 const base=fileURLToPath(new URL('../',import.meta.url));
 const maxBody=4*1024*1024;
 function json(res,status,value,extra={}){res.writeHead(status,{...headers,'content-type':mime['.json'],...extra});res.end(JSON.stringify(value));}
@@ -20,6 +21,12 @@ async function body(req){
 export async function serve({dir,memberPort=4173,operatorPort=4174,blank=false}){
   const store=fileStore(dir,blank?empty:initialState);
   const listeners=[];
+  let catalogReads=0;
+  const fixturePasses=examples.filter(example=>fixtureState(example)==='pass').length;
+  function activity(){
+    const lower=Math.floor(catalogReads/10)*10;
+    return {catalogReads:lower+'–'+(lower+9),fixturePasses,fixtureOther:examples.length-fixturePasses};
+  }
   async function bind(port,isOperator){
     const server=http.createServer(async(req,res)=>{
       try{
@@ -36,14 +43,18 @@ export async function serve({dir,memberPort=4173,operatorPort=4174,blank=false})
             return json(res,200,{saved:true});
           }
           if(req.method!=='GET'){res.writeHead(405,headers);return res.end();}
-          if(url.pathname==='/state')return json(res,200,store.read());
+          if(url.pathname==='/state')return json(res,200,{...store.read(),activity:activity()});
           if(url.pathname==='/export')return json(res,200,pack(store.read()),{'content-disposition':'attachment; filename="public-briefs.json"'});
           const map={'/':'operator/index.html','/index.html':'operator/index.html','/console.mjs':'operator/console.mjs','/app.css':'public/app.css','/view.mjs':'public/view.mjs','/theme.js':'public/theme.js','/manrope.ttf':'public/manrope.ttf'};
           if(!Object.hasOwn(map,url.pathname)){res.writeHead(404,headers);return res.end();}
           const f=map[url.pathname];res.writeHead(200,{...headers,'content-type':mime[path.extname(f)]});return res.end(fs.readFileSync(path.join(base,f)));
         }
         const response=await publicRequest(new Request(url,{method:req.method}),key=>{
-          if(key==='catalog.json')return JSON.stringify(publicCatalog(store.read()));
+          if(key==='catalog.json'){
+            const payload=JSON.stringify(publicCatalog(store.read()));
+            if(req.method==='GET')catalogReads++;
+            return payload;
+          }
           const f=path.join(base,'public',key);return fs.existsSync(f)?fs.readFileSync(f):null;
         });
         res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
