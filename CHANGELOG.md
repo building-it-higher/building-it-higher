@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Editors can label the first observation of a new proposal as a verified public source. Entering an existing ID in the new-proposal form preserves the original proposal and its history. [Change record](records/changes/2026-12-09-first-observation-source/change-record.md)
+
 - Editorial records and public archive checks reject impossible calendar dates in observations, publication times and task deadlines. [Change record](records/changes/2026-12-09-validate-calendar-dates/change-record.md)
 
 - Operators can verify a public backup and inspect its record counts before restoring it to an empty instance. [Change record](records/changes/2026-12-09-preview-public-archive/change-record.md)

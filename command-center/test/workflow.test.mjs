@@ -14,6 +14,24 @@ function draftBase(p,existing) {
   return {source:p.observations.at(-1).hash, draft:existing?.hash??null, revision:p.revisions.at(-1)?.hash??null};
 }
 
+test('creating a proposal preserves its first source and refuses a duplicate ID',()=>{
+ const state=initialState(),id='new-public-source';
+ const {hash,...observation}=state.proposals.find(p=>p.id==='treasury-program').observations[0];
+ const create={id,actor:'editor',action:'create',observation};
+ assert.throws(()=>apply(state,{...create,actor:'publisher'}),/Editor role/);
+ assert.throws(()=>apply(state,{...create,observation:{...observation,source:''}}),/URL/);
+ apply(state,create);
+ const item=state.proposals.find(p=>p.id===id);
+ assert.deepEqual(item.observations,[{...observation,hash}]);
+ assert.equal(publicCatalog(state).proposals.some(p=>p.id===id),false);
+ const later={...observation,observed:'2027-01-01T12:00:00Z'};
+ const snapshot=structuredClone(state);
+ assert.throws(()=>apply(state,{...create,observation:later}),/already in use/);
+ assert.deepEqual(state,snapshot);
+ apply(state,{...create,action:'observe',observation:later});
+ assert.equal(item.observations.length,2);
+});
+
 test('observations and tasks require real calendar dates, including leap years',()=>{
  const state=initialState(),p=state.proposals[0],body=structuredClone(p.revisions[0].body);
  const {hash,...observation}=p.observations[0];

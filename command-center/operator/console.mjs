@@ -114,20 +114,23 @@ function tracker() {
         button('Open source desk', {onclick: () => switchToSource(proposal.id)}));
     }),
     !state.proposals.length && p('There are no proposals in this instance.'),
-    button('Add a fixture proposal', {onclick: () => switchToSource('')}));
+    button('Add a proposal', {onclick: () => switchToSource('')}));
 }
 
 function observationForm(proposal) {
   const prior = proposal ? latest(proposal) : {};
   const stages = ['idea', 'open', 'closed', 'unconfirmed'];
   const routes = ['unavailable', 'exact', 'list'];
-  const form = el('form', {class: 'fields'}, el('h3', {}, proposal ? 'Record a new observation' : 'New fixture observation'),
+  const mode = picker('mode', [['fixture','Fixture'], ['public source','Public source']], prior.mode || 'fixture');
+  const source = input('source', prior.source, {type:'url', required:mode.value === 'public source'});
+  mode.addEventListener('change', () => { source.required = mode.value === 'public source'; });
+  const form = el('form', {class: 'fields'}, el('h3', {}, proposal ? 'Record a new observation' : 'First observation'),
     p('Record the time and wording that appeared at the source. The editor role saves observations.'),
     label('Proposal ID', input('id', proposal?.id, {readonly: Boolean(proposal), maxlength: 60, pattern: '[a-z0-9][a-z0-9\\-]{0,59}'})),
     label('Title', input('title', prior.title, {maxlength: 180})),
     label('Source reference', input('reference', prior.reference, {maxlength: 180})),
-    label('Evidence mode', picker('mode', proposal ? [['fixture','Fixture'], ['public source','Public source']] : [['fixture','Fixture']], prior.mode || 'fixture')),
-    label('Official source URL (optional for fixtures)', input('source', prior.source, {type: 'url', required: false})),
+    label('Evidence mode', mode),
+    label('Official source URL (optional for fixtures)', source),
     label('Observed at (UTC)', input('observed', new Date().toISOString())),
     label('Source status wording', input('status', prior.status, {maxlength: 180})),
     label('Stage', picker('stage', stages.map(s => [s,s]), prior.stage || 'unconfirmed')),
@@ -137,7 +140,7 @@ function observationForm(proposal) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const {id, ...observation} = Object.fromEntries(new FormData(form));
-    action({action: 'observe', id, observation}, 'Observation saved for ' + id + '.', 'source-choice', () => { sourceId = id; });
+    action({action: proposal ? 'observe' : 'create', id, observation}, 'Observation saved for ' + id + '.', 'source-choice', () => { sourceId = id; });
   });
   return form;
 }
@@ -195,7 +198,7 @@ function observationDetails(observation) {
 function sourceDesk() {
   if (sourceId === null) sourceId = state.proposals[0]?.id || '';
   const proposal = proposalById(sourceId);
-  const choice = picker('proposal', [['', 'New fixture proposal'], ...state.proposals.map(item => [item.id,titleOf(item)])], proposal?.id || '');
+  const choice = picker('proposal', [['', 'New proposal'], ...state.proposals.map(item => [item.id,titleOf(item)])], proposal?.id || '');
   choice.id = 'source-choice';
   choice.addEventListener('change', () => { sourceId = choice.value; reopen('source-choice'); });
   return stack(title('Source desk'), label('Proposal', choice),

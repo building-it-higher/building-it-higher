@@ -4,11 +4,12 @@ export function apply(state,cmd,now=new Date().toISOString()) {
   demand(cmd && typeof cmd==='object','Invalid command');
   const {actor,action,id}=cmd;
   demand(['editor','reviewer','publisher'].includes(actor),'Unknown fixture role');
-  const args={observe:['observation'],draft:['body','base'],review:['hash'],publish:['hash'],enqueue:['revision'],hold:[],release:[]};
+  const args={create:['observation'],observe:['observation'],draft:['body','base'],review:['hash'],publish:['hash'],enqueue:['revision'],hold:[],release:[]};
   demand(Object.hasOwn(args,action),'Unknown action');
   fields(cmd,['actor','action','id',...args[action]]);
-  if(action==='observe') {
+  if(action==='create'||action==='observe') {
     demand(actor==='editor','Editor role required');
+    if(action==='create')demand(!state.proposals.some(p=>p.id===id),'This proposal ID is already in use. Select the existing proposal to add an observation.');
     observe(state,id,cmd.observation);
   } else if(action==='draft') {
     const p=proposal(state,id);

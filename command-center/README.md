@@ -22,7 +22,7 @@ The handoff has three states. A verified exact route can open the official propo
 
 ## Rehearse publication
 
-1. In the local console, select Editor and open the source desk. Record a new observation or choose an existing proposal.
+1. In the local console, select Editor and open the source desk. Choose **New proposal** and a unique ID to record a first observation, or choose an existing proposal to append to its history. Select **Public source** and supply its URL when the observation comes from a verified public source. **Fixture** is the default for examples.
 2. Save the summary, trade-offs, unknowns and follow-through tasks as a draft.
 3. Switch to Reviewer in the fixture selector. Approve the specific revision in the review queue.
 4. Switch to Publisher. Publish that same revision. Refresh the member desk to see the result.
