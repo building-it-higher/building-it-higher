@@ -18,9 +18,9 @@ const refusal=[
 ];
 for (const [pattern,name,sample] of refusal) test(name+' refusal',()=>{assert.equal(pattern.test(text),false);assert.equal(pattern.test(text+'\n'+sample),true);});
 test('public handler and worker adapter restrict routes and preserve output',async()=>{
-  const members=new Map([['index.html','MEMBER'],['catalog.json','{}']]);
+  const members=new Map([['index.html','MEMBER'],['catalog.json','{}'],['backup.json','internal test data'],['console.mjs','operator code']]);
   const binding={ASSETS:{fetch:async req=>{const value=members.get(new URL(req.url).pathname.slice(1));return new Response(value??null,{status:value?200:404});}}};
-  for(const [url,method,code] of [['/','GET',200],['/catalog.json','HEAD',200],['/operator/index.html','GET',404],['/state','GET',404],['/','POST',405]]){
+  for(const [url,method,code] of [['/','GET',200],['/catalog.json','HEAD',200],['/operator/index.html','GET',404],['/backup.json','GET',404],['/console.mjs','GET',404],['/state','GET',404],['/','POST',405]]){
     const req=new Request('https://preview.invalid'+url,{method});
     const a=await publicRequest(req,k=>members.get(k)), b=await worker.fetch(req,binding);
     assert.equal(a.status,code);assert.equal(b.status,code);assert.deepEqual([...a.headers],[...b.headers]);assert.equal(await a.text(),await b.text());

@@ -157,6 +157,7 @@ function tasksEditor(tasks) {
 
 function draftForm(proposal) {
   const existing = state.drafts.find(draft => draft.proposal === proposal.id);
+  const base = {source:proposal.observations.at(-1).hash, draft:existing?.hash??null, revision:proposal.revisions.at(-1)?.hash??null};
   const body = existing?.body || proposal.revisions.at(-1)?.body || {};
   const form = el('form', {class: 'fields'}, el('h3', {}, 'Prepare a Brief'),
     p('The editor saves a draft against the latest observation. A new draft needs a fresh review.'),
@@ -170,7 +171,7 @@ function draftForm(proposal) {
       label: row.elements['task-label'].value, owner: row.elements.owner.value,
       due: row.elements.due.value || 'Unscheduled', done: row.elements.done.checked
     }));
-    action({action:'draft', id:proposal.id, body:{
+    action({action:'draft', id:proposal.id, base, body:{
       summary:fields.get('summary'), tradeoffs:fields.get('tradeoffs'), unknowns:fields.get('unknowns'), tasks
     }}, 'Draft saved. It is available in the Review queue.', 'source-choice');
   });

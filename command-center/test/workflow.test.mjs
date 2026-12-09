@@ -10,6 +10,10 @@ import {apply} from '../lib/editorial.mjs';
 import {pack,restore} from '../lib/portable.mjs';
 import {serve} from '../lib/server.mjs';
 
+function draftBase(p,existing) {
+  return {source:p.observations.at(-1).hash, draft:existing?.hash??null, revision:p.revisions.at(-1)?.hash??null};
+}
+
 test('public source Brief, real revision, stale hold, review binding, queue and recovery',()=>{
  const s=initialState(),p=s.proposals.find(p=>p.id==='treasury-program'),id=p.id;
  assert.equal(p.observations[0].mode,'public source');
@@ -19,7 +23,7 @@ test('public source Brief, real revision, stale hold, review binding, queue and 
  const o={...p.observations.at(-1)};delete o.hash;o.observed='2026-12-09T07:00:00Z';
  submit('observe','editor',{observation:o});assert.ok(changed(p));
  assert.throws(()=>apply(s,{action:'release',actor:'publisher',id:s.jobs[0].id}),/held/);
- submit('draft','editor',{body:{...first.body,unknowns:'The public card omits the full proposal text and the tally.'}});
+ submit('draft','editor',{base:draftBase(p),body:{...first.body,unknowns:'The public card omits the full proposal text and the tally.'}});
  const hash=s.drafts[0].hash;
  assert.throws(()=>submit('review','editor',{hash}),/role/);
  assert.throws(()=>submit('publish','publisher',{hash}),/review/);
@@ -43,14 +47,32 @@ test('public source Brief, real revision, stale hold, review binding, queue and 
 });
 test('a replacement draft and a newer observation invalidate approvals',()=>{
  const s=initialState(),id='handbook',p=s.proposals.find(p=>p.id===id);
- apply(s,{id,actor:'editor',action:'draft',body:p.revisions[0].body});
+ apply(s,{id,actor:'editor',action:'draft',base:draftBase(p),body:p.revisions[0].body});
  const hash=s.drafts[0].hash;apply(s,{id,actor:'reviewer',action:'review',hash});
- apply(s,{id,actor:'editor',action:'draft',body:{...p.revisions[0].body,tradeoffs:'Revised analysis'}});
+ apply(s,{id,actor:'editor',action:'draft',base:draftBase(p,s.drafts[0]),body:{...p.revisions[0].body,tradeoffs:'Revised analysis'}});
  assert.throws(()=>apply(s,{id,actor:'publisher',action:'publish',hash}));
  const updated=s.drafts[0].hash;
  const {hash:unused,...o}=p.observations[0];
  apply(s,{id,actor:'editor',action:'observe',observation:{...o,observed:'2026-12-09T09:00:00Z'}});
  assert.throws(()=>apply(s,{id,actor:'reviewer',action:'review',hash:updated}));
+});
+test('an older editor tab cannot overwrite another draft, publication or source update',()=>{
+ const state=initialState(),id='handbook',p=state.proposals.find(p=>p.id===id);
+ const original=draftBase(p),body=p.revisions[0].body;
+ const save=(base,text)=>apply(state,{id,action:'draft',actor:'editor',base,body:{...body,summary:text}});
+ save(original,'First editor');
+ const first=state.drafts[0].hash;
+ assert.throws(()=>save(original,'Other editor'),/changed/);
+ assert.equal(state.drafts[0].hash,first);
+ for(const [action,actor] of [['review','reviewer'],['publish','publisher']])apply(state,{id,action,actor,hash:first});
+ assert.throws(()=>save(original,'Draft from before publication'),/changed/);
+ const published=draftBase(p);
+ const {hash,...observation}=p.observations.at(-1);
+ apply(state,{id,action:'observe',actor:'editor',observation:{...observation,observed:'2026-12-10T01:00:00Z'}});
+ assert.throws(()=>save(published,'Based on an obsolete observation'),/changed/);
+ assert.equal(state.drafts.length,0);
+ save(draftBase(p),'Editor read the current observation');
+ assert.equal(state.drafts[0].sourceHash,p.observations.at(-1).hash);
 });
 test('two isolated instances publish two real-source revisions, export, restore and serve the same data',async()=>{
  const dirs=[0,1].map(()=>mkdtempSync(path.join(tmpdir(),'xaocommons-test-')));const servers=[];
@@ -68,7 +90,7 @@ test('two isolated instances publish two real-source revisions, export, restore 
   });
   assert.equal(rejectedHost,403);
   const body={...p.revisions[0].body,unknowns:'Full proposal text and tally remain unverified in this editorial exercise.'};
-  assert.equal((await post(a.operator,'/action',{action:'draft',actor:'editor',id,body})).status,200);
+  assert.equal((await post(a.operator,'/action',{action:'draft',actor:'editor',id,body,base:draftBase(p)})).status,200);
   assert.deepEqual(await read(a.member+'/catalog.json'),publicData);
   const {hash}=(await read(a.operator+'/state')).drafts[0];
   for(const [action,actor] of [['review','reviewer'],['publish','publisher']])assert.equal((await post(a.operator,'/action',{id,action,actor,hash})).status,200);

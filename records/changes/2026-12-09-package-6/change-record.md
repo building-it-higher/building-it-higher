@@ -9,6 +9,8 @@
 - command-center/test/public.test.mjs
 - command-center/worker.mjs
 - command-center/lib/http.mjs
+- command-center/lib/editorial.mjs
+- command-center/operator/console.mjs
 - command-center/operator/index.html
 - command-center/public/index.html
 - command-center/public/app.mjs
@@ -17,6 +19,8 @@
 ## Reason
 
 Verify portable public builds and two-instance revision recovery for the MVP 0.1 pilot. Author: Codex. Human review is pending.
+
+The build and both member servers use the same ten-file public asset list. An editor saves against the source, draft and publication visible when the form opened. A conflicting update preserves the newer state and asks the editor to refresh.
 
 ## Removed or renamed
 
