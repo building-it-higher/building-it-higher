@@ -97,6 +97,12 @@ function switchToSource(id) {
 
 function tracker() {
   return stack(title('Proposal tracker'),
+    panel(el('h3',{},'Pilot activity'),
+      p(state.activity.catalogReads+' catalog reads since this local server started. Refresh data to update.'),
+      meta('Totals include repeat loads. No reader identifiers are recorded.'),
+      el('h3',{},'Passport fixture checks'),
+      p(state.activity.fixturePasses+' eligible · '+state.activity.fixtureOther+' other outcomes in the built-in examples.'),
+      meta('Live membership checks are disconnected.')),
     ...state.proposals.map(proposal => {
       const observation = latest(proposal);
       const revision = proposal.revisions.at(-1);

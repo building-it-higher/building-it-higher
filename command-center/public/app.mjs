@@ -27,10 +27,28 @@ function today(){
   const featured=list.find(p=>current(p).mode==='public source')||list[0];
   if(!featured)return [heading('Community desk','Today','Published Briefs appear here.'),link('Browse proposals','#proposals')];
   const o=current(featured);
+  const order=el('select',{id:'feed-order'},...['Trending','Latest','Top'].map(name=>el('option',{},name)));
+  const stage=el('select',{id:'feed-stage'},...['All stages','Open','Closed','Idea','Unconfirmed'].map(name=>el('option',{},name)));
+  const feed=el('div',{class:'list','aria-live':'polite'});
+  const ranking=el('p',{class:'meta'});
+  function refresh(){
+    const items=list.filter(item=>stage.value==='All stages'||current(item).stage===stage.value.toLowerCase());
+    const priority=item=>Number(stale(item))*2+Number(current(item).stage==='open');
+    const progress=item=>{
+      const tasks=last(item).body.tasks;
+      return tasks.length?tasks.filter(task=>task.done).length/tasks.length:0;
+    };
+    const scores={Trending:priority,Latest:()=>0,Top:progress};
+    const score=scores[order.value];
+    items.sort((a,b)=>score(b)-score(a)||Date.parse(current(b).observed)-Date.parse(current(a).observed)||a.id.localeCompare(b.id));
+    ranking.textContent={Trending:'Source changes and open decisions appear first.',Latest:'Newest source observations appear first.',Top:'Briefs with the highest share of completed follow-through appear first.'}[order.value];
+    feed.replaceChildren(...(items.length?items.map(row):[p('No published Briefs at this stage.')]));
+  }
+  order.onchange=stage.onchange=refresh;refresh();
   return [heading('Community desk','Today','Read the evidence behind the decisions that affect the community.'),
     el('section',{class:'hero feature'},el('p',{class:'eyebrow'},'Featured Brief · '+o.mode),el('h2',{},o.title),p(last(featured).body.summary),
     el('div',{class:'actions'},link('Read the Brief','#brief/'+featured.id),tag(o.status)),el('p',{class:'meta'},'Observed '+stamp(o.observed))),
-    section('On the desk',...list.filter(p=>p.id!==featured.id).map(row))];
+    section('On the desk',el('div',{class:'fields'},el('label',{for:'feed-order'},'Sort feed'),order,el('label',{for:'feed-stage'},'Proposal stage'),stage),ranking,feed)];
 }
 function proposals(){
   const results=el('div',{class:'list','aria-live':'polite'});

@@ -10,3 +10,4 @@
 - Codex · Add distinct route states and screen-only handoff receipts. [Change record](records/changes/2026-12-09-package-4/change-record.md)
 - Codex · Implement the local editorial workspace and protected publication workflow. [Change record](records/changes/2026-12-09-package-5/change-record.md)
 - Codex · Verify portable builds, restrict serving to member assets, protect against stale draft saves and test two-instance revision recovery. [Change record](records/changes/2026-12-09-package-6/change-record.md)
+- Codex · Complete Today feed ranking, the official-link receipt and local aggregate activity reporting. [Change record](records/changes/2026-12-09-package-6/change-record.md)

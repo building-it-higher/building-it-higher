@@ -82,6 +82,11 @@ test('two isolated instances publish two real-source revisions, export, restore 
   const read=async(url)=>{const r=await fetch(url);assert.equal(r.status,200);return r.json();};
   const post=(origin,route,data,headers={})=>fetch(origin+route,{method:'POST',headers:{'content-type':'application/json',origin,...headers},body:JSON.stringify(data)});
   const publicData=await read(a.member+'/catalog.json'),id='treasury-program',p=publicData.proposals.find(p=>p.id===id);
+  const expectedActivity={catalogReads:'0–9',fixturePasses:1,fixtureOther:7};
+  assert.deepEqual((await read(a.operator+'/state')).activity,expectedActivity);
+  for(let i=0;i<9;i++)await read(a.member+'/catalog.json');
+  assert.deepEqual((await read(a.operator+'/state')).activity,{...expectedActivity,catalogReads:'10–19'});
+  assert.deepEqual((await read(b.operator+'/state')).activity,expectedActivity);
   assert.equal((await fetch(a.member+'/state')).status,404);
   assert.equal((await post(a.member,'/action',{})).status,405);
   assert.equal((await post(a.operator,'/action',{}, {origin:a.member})).status,403);
@@ -95,6 +100,7 @@ test('two isolated instances publish two real-source revisions, export, restore 
   const {hash}=(await read(a.operator+'/state')).drafts[0];
   for(const [action,actor] of [['review','reviewer'],['publish','publisher']])assert.equal((await post(a.operator,'/action',{id,action,actor,hash})).status,200);
   const archive=await read(a.operator+'/export');
+  assert.equal('activity' in archive.catalog,false);
   assert.equal((await post(b.operator,'/restore',archive)).status,200);
   assert.deepEqual(await read(b.member+'/catalog.json'),await read(a.member+'/catalog.json'));
   assert.equal((await read(b.member+'/catalog.json')).proposals.find(p=>p.id===id).revisions.length,2);

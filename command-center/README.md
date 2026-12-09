@@ -16,6 +16,8 @@ Today features a historical, source-based Brief from the DAO’s public decision
 
 Proposals filters by source type or review status. Open a Brief and switch between Summary, Detail and Source. The source view shows its observation time, source hash and publication trail. A new source observation marks the older Brief stale. Each follow-through item has an owner and a due date or an explicit unscheduled status.
 
+Today can filter by stage. Trending prioritizes source changes and open decisions, Latest sorts by observation date, and Top ranks the share of completed follow-through tasks. The operator tracker shows local catalog reads in bands of ten and the results of the built-in Passport examples. The read counter resets on restart and records no reader identifiers. Static and Worker builds have no usage counter.
+
 The handoff has three states. A verified exact route can open the official proposal. The list fallback supplies a title and reference. An unavailable or closed decision has no voting action. Example destinations simulate a click locally. Navigating away removes the receipt. No per-member analytics are collected.
 
 ## Rehearse publication
