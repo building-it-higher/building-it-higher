@@ -45,7 +45,7 @@ $env:XAO_OPERATOR_PORT = '4184'
 node start.mjs --empty
 ```
 
-Choose the archive in the second console. The server validates the schema, references, public fields, revision hashes and envelope checksum before saving. It refuses to replace existing records. The archive has no signature. Keep a trusted backup copy separately. Device settings, drafts and queues remain local.
+Choose the file in the console’s Portability tab to inspect it. A read-only check validates the schema, references, public fields, revision hashes and envelope checksum. The preview shows counts of proposals, observations, published revisions and rules, plus the catalog SHA-256. On an empty instance, choose **Restore this backup** to apply it. The server revalidates the archive and the destination under its write lock. The archive has no signature. Keep a trusted backup copy separately. Device settings, drafts and queues remain local.
 
 The normal build writes public assets to `dist/`. Set `XAO_EXPORT_FILE` to an exported archive to build your reviewed catalog. A static server must serve module files as JavaScript. Apply the security headers in `lib/http.mjs` at the static host. The optional `worker.mjs` adapter serves the same output through an assets binding named ASSETS. A host owner controls deployment and TLS.
 

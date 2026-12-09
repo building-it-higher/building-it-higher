@@ -263,22 +263,41 @@ function outbox() {
 }
 
 function portability() {
-  const empty = !state.proposals.length && !state.drafts.length && !state.jobs.length;
-  const file = el('input', {type:'file', accept:'.json,application/json', required:true});
-  const form = el('form', {class:'fields'}, label('Backup JSON file', file),
-    el('button', {type:'submit', 'data-operation':true, 'data-blocked':!empty}, 'Restore backup'));
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    let envelope;
-    try { envelope = JSON.parse(await file.files[0].text()); }
-    catch { message('Choose a readable JSON backup file.', true); return; }
-    await mutate('/restore', envelope, 'Backup restored. The proposal tracker has been updated.', 'portability-heading');
+  const empty = !state.proposals.length && !state.drafts.length && !state.jobs.length && !state.audit.length;
+  const file = el('input', {type:'file', accept:'.json,application/json'});
+  const result = el('div', {class:'stack',role:'status','aria-live':'polite','aria-atomic':'true'});
+  const actions = el('div', {class:'actions'});
+  file.addEventListener('change', async () => {
+    actions.replaceChildren();
+    result.replaceChildren();
+    const selected=file.files[0];
+    if(!selected)return;
+    const stillSelected=()=>file.isConnected && file.files[0]===selected;
+    result.textContent='Checking the backup…';
+    try {
+      if(selected.size>4*1024*1024)throw new Error('Choose a backup of 4 MiB or less.');
+      let envelope;
+      try { envelope=JSON.parse(await selected.text()); }
+      catch { throw new Error('Choose a readable JSON backup file.'); }
+      if(!stillSelected())return;
+      const summary=await request('/archive-preview',envelope);
+      if(!stillSelected())return;
+      result.replaceChildren(el('h4',{},'Backup verified'),
+        p(summary.proposals+' proposals · '+summary.observations+' source observations · '+summary.revisions+' published revisions'),
+        p('Rules revisions: '+summary.rules),meta('SHA-256 · '+summary.sha256));
+      if(empty)actions.append(button('Restore this backup',{'data-operation':true,onclick:()=>
+        mutate('/restore',envelope,'Backup restored. The proposal tracker has been updated.','portability-heading')}));
+      setControls(actions);
+    } catch(error) {
+      if(stillSelected())result.textContent='Backup could not be verified. '+error.message;
+    }
   });
   return stack(title('Portability'), panel(el('h3', {}, 'Export published records'),
     p('Download a versioned JSON backup of published proposals, observations, revisions and rules.'),
     el('a', {href:'/export', download:'xaocommons-public-backup.json', class:'button secondary'}, 'Download backup')),
-    panel(el('h3', {}, 'Restore an empty instance'),
-      p(empty ? 'Choose a backup to validate and restore.' : 'This instance contains editorial records. Restore requires an empty instance.'), form));
+    panel(el('h3', {}, 'Check a backup'),
+      p(empty ? 'Choose a file to check its contents before restoring it here.' : 'You can check a backup here. Restore requires an empty instance.'),
+      el('div',{class:'fields'},label('Backup JSON file',file),result,actions)));
 }
 
 function mount() {

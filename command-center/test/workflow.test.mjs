@@ -7,12 +7,26 @@ import http from 'node:http';
 import {empty,digest,publicCatalog,changed} from '../lib/catalog.mjs';
 import {initialState} from '../lib/seed.mjs';
 import {apply} from '../lib/editorial.mjs';
-import {pack,restore} from '../lib/portable.mjs';
+import {pack,previewArchive,restore} from '../lib/portable.mjs';
 import {serve} from '../lib/server.mjs';
 
 function draftBase(p,existing) {
   return {source:p.observations.at(-1).hash, draft:existing?.hash??null, revision:p.revisions.at(-1)?.hash??null};
 }
+
+test('preview checks the public archive and reports exactly what a restore would import',()=>{
+ const archive=pack(initialState()),before=structuredClone(archive);
+ assert.deepEqual(previewArchive(archive),{
+   sha256:archive.sha256,proposals:5,observations:6,revisions:5,rules:1
+ });
+ assert.deepEqual(archive,before);
+ const invalid=structuredClone(archive);
+ invalid.catalog.proposals[0].revisions[0].body.summary='Unreviewed edit';
+ invalid.sha256=digest(invalid.catalog);
+ assert.throws(()=>previewArchive(invalid),/Revision hash/);
+ assert.throws(()=>restore(empty(),invalid),/Revision hash/);
+ assert.equal(previewArchive(pack(empty())).proposals,0);
+});
 
 test('public source Brief, real revision, stale hold, review binding, queue and recovery',()=>{
  const s=initialState(),p=s.proposals.find(p=>p.id==='treasury-program'),id=p.id;
@@ -101,6 +115,19 @@ test('two isolated instances publish two real-source revisions, export, restore 
   for(const [action,actor] of [['review','reviewer'],['publish','publisher']])assert.equal((await post(a.operator,'/action',{id,action,actor,hash})).status,200);
   const archive=await read(a.operator+'/export');
   assert.equal('activity' in archive.catalog,false);
+  const blankState=await read(b.operator+'/state');
+  const AState=await read(a.operator+'/state');
+  for(const instance of [a,b]){
+    const result=await post(instance.operator,'/archive-preview',archive);
+    assert.equal(result.status,200);
+    assert.deepEqual(await result.json(),previewArchive(archive));
+  }
+  assert.deepEqual(await read(b.operator+'/state'),blankState);
+  assert.deepEqual(await read(a.operator+'/state'),AState);
+  assert.equal((await post(b.operator,'/archive-preview',{...archive,sha256:'incorrect'})).status,400);
+  assert.equal((await post(b.operator,'/archive-preview',archive,{origin:a.member})).status,403);
+  assert.equal((await post(b.member,'/archive-preview',archive)).status,405);
+  assert.deepEqual(await read(b.operator+'/state'),blankState);
   assert.equal((await post(b.operator,'/restore',archive)).status,200);
   assert.deepEqual(await read(b.member+'/catalog.json'),await read(a.member+'/catalog.json'));
   assert.equal((await read(b.member+'/catalog.json')).proposals.find(p=>p.id===id).revisions.length,2);

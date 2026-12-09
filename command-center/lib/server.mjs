@@ -7,7 +7,7 @@ import {initialState} from './seed.mjs';
 import {apply} from './editorial.mjs';
 import {fileStore} from './file-store.mjs';
 import {publicRequest,headers,mime} from './http.mjs';
-import {pack,restore} from './portable.mjs';
+import {pack,previewArchive,restore} from './portable.mjs';
 import {examples,fixtureState} from '../public/passport.mjs';
 const base=fileURLToPath(new URL('../',import.meta.url));
 const maxBody=4*1024*1024;
@@ -36,8 +36,9 @@ export async function serve({dir,memberPort=4173,operatorPort=4174,blank=false})
         if(url.origin!==origin){res.writeHead(400,headers);return res.end();}
         if(isOperator){
           if(req.method==='POST'){
-            if(req.headers.origin!==origin || !['/action','/restore'].includes(url.pathname)){res.writeHead(403,headers);return res.end();}
+            if(req.headers.origin!==origin || !['/action','/restore','/archive-preview'].includes(url.pathname)){res.writeHead(403,headers);return res.end();}
             const cmd=await body(req);
+            if(url.pathname==='/archive-preview')return json(res,200,previewArchive(cmd));
             if(url.pathname==='/restore') store.write(s=>restore(s,cmd));
             else store.write(s=>{apply(s,cmd);});
             return json(res,200,{saved:true});
