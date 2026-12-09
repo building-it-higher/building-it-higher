@@ -6,3 +6,4 @@
 - Codex · Record the Atlas reconciliation. [Change record](records/changes/2026-12-09-package-0/change-record.md)
 - Codex · Define the source, storage, editorial and portability contracts. [Change record](records/changes/2026-12-09-package-1/change-record.md)
 - Codex · Add eight consumer Passport fixtures and precedence checks. [Change record](records/changes/2026-12-09-package-2/change-record.md)
+- Codex · Build the proposal desk and revision-bound Brief workflow. [Change record](records/changes/2026-12-09-package-3/change-record.md)
