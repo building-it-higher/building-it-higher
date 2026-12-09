@@ -106,3 +106,5 @@ Ownership and review rights expand as people contribute — owners of the `build
 5. Your handle lands in the changelog. Welcome aboard.
 
 Include a [change record](records/README.md) for each file addition, removal, replacement or rename. Link it from the pull request and the changelog.
+
+Enable the local scan with `git config core.hooksPath .githooks` in the checkout. Run `node tools/scan.mjs` to check the staged tree. The Review workflow checks proposed changes on GitHub.

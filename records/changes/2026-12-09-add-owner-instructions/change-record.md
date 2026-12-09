@@ -44,3 +44,4 @@ The owner must review the public wording and verify repository settings and CI.
 ## Links
 
 [Decision](../../../docs/decisions.md) · [Changelog](../../../CHANGELOG.md)
+The same package adds tools/scan.mjs, .githooks/pre-commit and .github/workflows/review.yml for local and CI checks.
