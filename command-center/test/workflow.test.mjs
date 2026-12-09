@@ -107,6 +107,43 @@ test('public source Brief, real revision, stale hold, review binding, queue and 
    assert.throws(()=>restore(empty(),b));
  }
 });
+test('resaving the current reviewed draft preserves its approval and permits publication',()=>{
+ const state=initialState(),id='handbook',p=state.proposals.find(p=>p.id===id);
+ const body=p.revisions[0].body;
+ const save=()=>apply(state,{id,actor:'editor',action:'draft',base:draftBase(p,state.drafts[0]),body});
+ save();
+ assert.equal(state.drafts[0].reviewed,false);
+ const {hash}=state.drafts[0];
+ apply(state,{id,actor:'reviewer',action:'review',hash});
+ const approved=structuredClone(state.drafts[0]);
+ save();
+ assert.deepEqual(state.drafts,[approved]);
+ apply(state,{id,actor:'publisher',action:'publish',hash});
+ assert.equal(p.revisions.length,2);
+ assert.deepEqual(p.revisions[1].body,body);
+});
+
+test('returning to older text or saving against a new observation requires fresh approval',()=>{
+ const state=initialState(),id='handbook',p=state.proposals.find(p=>p.id===id);
+ const original=p.revisions[0].body;
+ const save=body=>apply(state,{id,actor:'editor',action:'draft',base:draftBase(p,state.drafts[0]),body});
+ save(original);
+ const {hash}=state.drafts[0];
+ apply(state,{id,actor:'reviewer',action:'review',hash});
+ save({...original,summary:'Different summary'});
+ save(original);
+ assert.equal(state.drafts[0].hash,hash);
+ assert.throws(()=>apply(state,{id,actor:'publisher',action:'publish',hash}),/Independent review/);
+ apply(state,{id,actor:'reviewer',action:'review',hash});
+ const {hash:sourceHash,...observation}=p.observations.at(-1);
+ apply(state,{id,actor:'editor',action:'observe',observation:{...observation,observed:'2027-01-01T00:00:00Z'}});
+ save(original);
+ const current=state.drafts[0];
+ assert.notEqual(current.sourceHash,sourceHash);
+ assert.equal(current.reviewed,false);
+ assert.throws(()=>apply(state,{id,actor:'publisher',action:'publish',hash:current.hash}),/Independent review/);
+});
+
 test('a replacement draft and a newer observation invalidate approvals',()=>{
  const s=initialState(),id='handbook',p=s.proposals.find(p=>p.id===id);
  apply(s,{id,actor:'editor',action:'draft',base:draftBase(p),body:p.revisions[0].body});

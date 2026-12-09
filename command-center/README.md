@@ -24,7 +24,7 @@ The handoff has three states. A verified exact route can open the official propo
 
 1. In the local console, select Editor and open the source desk. Choose **New proposal** and a unique ID to record a first observation, or choose an existing proposal to append to its history. Select **Public source** and supply its URL when the observation comes from a verified public source. **Fixture** is the default for examples.
 2. Save the summary, trade-offs, unknowns and follow-through tasks as a draft.
-3. Switch to Reviewer in the fixture selector. Approve the specific revision in the review queue.
+3. Switch to Reviewer in the fixture selector. Approve the specific revision in the review queue. Saving that same draft again preserves its approval. A change to its content or source requires another review, including when an editor changes the text and later changes it back.
 4. Switch to Publisher. Publish that same revision. Refresh the member desk to see the result.
 5. Add the revision to the outbox. Repeated enqueue requests use the same job. Release changes its local status. A stale or superseded revision stays held. The console sends no messages.
 

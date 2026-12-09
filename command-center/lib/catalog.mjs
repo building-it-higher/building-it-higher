@@ -83,6 +83,7 @@ export function draft(state,id,body,actor) {
   const p=proposal(state,id);
   const item={proposal:id,sourceHash:p.observations.at(-1).hash,body:structuredClone(body),number:p.revisions.length+1};
   const hash=digest(item);
+  if(state.drafts.some(d=>d.proposal===id && d.hash===hash)) return hash;
   state.drafts=state.drafts.filter(d=>d.proposal!==id);
   state.drafts.push({...item,hash,reviewed:false});
   return hash;
