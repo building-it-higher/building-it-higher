@@ -1,10 +1,10 @@
 # Owner instructions
 
-The project owner adopted these rules on December 8, 2026. The member toolkit uses XAOcommons as its working name.
+This pull request proposes the owner and contributor workflow for group review. The member toolkit’s public name awaits a group decision.
 
 ## Repository access
 
-Identify the repository, branch and file paths before work begins. Keep product code, public decisions and the public changelog in this repository. Keep private coordination and sensitive incident reports in the private coordination repository. An owner approves each additional reader and records the decision.
+Identify the repository, branch and file paths before work begins. Keep approved public product files, public decisions and the public changelog in this repository. Confirm placement before adding deployment adapters. Keep private coordination and sensitive incident reports in the private coordination repository. An owner approves each additional reader and records the decision.
 
 Human owners manage access, settings, reviewed merges and releases. Contributors work from forks. Give each agent only the repository permissions needed to read, branch and propose changes. Record its human owner. Review agent access quarterly. Check branch protection and CODEOWNERS in the live repository.
 
