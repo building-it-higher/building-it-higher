@@ -1,6 +1,6 @@
 ## Package 0 · Atlas v0.7.2
 
-The owner-approved Atlas transcription supplies the five-spoke layout and member journey. The local v0.6.2 prototype informed this comparison.
+The supplied Atlas v0.7.2 transcription provides the basis for the five-spoke layout and member journey. The reconciliation awaits group review. The local v0.6.2 prototype informed this comparison.
 
 | Screen | Observation | Build decision |
 |---|---|---|
