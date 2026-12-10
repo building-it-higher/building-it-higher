@@ -97,6 +97,12 @@ function switchToSource(id) {
 
 function tracker() {
   return stack(title('Proposal tracker'),
+    panel(el('h3',{},'Pilot activity'),
+      p(state.activity.catalogReads+' catalog reads since this local server started. Refresh data to update.'),
+      meta('Totals include repeat loads. No reader identifiers are recorded.'),
+      el('h3',{},'Passport fixture checks'),
+      p(state.activity.fixturePasses+' eligible · '+state.activity.fixtureOther+' other outcomes in the built-in examples.'),
+      meta('Live membership checks are disconnected.')),
     ...state.proposals.map(proposal => {
       const observation = latest(proposal);
       const revision = proposal.revisions.at(-1);
@@ -108,20 +114,23 @@ function tracker() {
         button('Open source desk', {onclick: () => switchToSource(proposal.id)}));
     }),
     !state.proposals.length && p('There are no proposals in this instance.'),
-    button('Add a fixture proposal', {onclick: () => switchToSource('')}));
+    button('Add a proposal', {onclick: () => switchToSource('')}));
 }
 
 function observationForm(proposal) {
   const prior = proposal ? latest(proposal) : {};
   const stages = ['idea', 'open', 'closed', 'unconfirmed'];
   const routes = ['unavailable', 'exact', 'list'];
-  const form = el('form', {class: 'fields'}, el('h3', {}, proposal ? 'Record a new observation' : 'New fixture observation'),
+  const mode = picker('mode', [['fixture','Fixture'], ['public source','Public source']], prior.mode || 'fixture');
+  const source = input('source', prior.source, {type:'url', required:mode.value === 'public source'});
+  mode.addEventListener('change', () => { source.required = mode.value === 'public source'; });
+  const form = el('form', {class: 'fields'}, el('h3', {}, proposal ? 'Record a new observation' : 'First observation'),
     p('Record the time and wording that appeared at the source. The editor role saves observations.'),
     label('Proposal ID', input('id', proposal?.id, {readonly: Boolean(proposal), maxlength: 60, pattern: '[a-z0-9][a-z0-9\\-]{0,59}'})),
     label('Title', input('title', prior.title, {maxlength: 180})),
     label('Source reference', input('reference', prior.reference, {maxlength: 180})),
-    label('Evidence mode', picker('mode', proposal ? [['fixture','Fixture'], ['public source','Public source']] : [['fixture','Fixture']], prior.mode || 'fixture')),
-    label('Official source URL (optional for fixtures)', input('source', prior.source, {type: 'url', required: false})),
+    label('Evidence mode', mode),
+    label('Official source URL (optional for fixtures)', source),
     label('Observed at (UTC)', input('observed', new Date().toISOString())),
     label('Source status wording', input('status', prior.status, {maxlength: 180})),
     label('Stage', picker('stage', stages.map(s => [s,s]), prior.stage || 'unconfirmed')),
@@ -131,7 +140,7 @@ function observationForm(proposal) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const {id, ...observation} = Object.fromEntries(new FormData(form));
-    action({action: 'observe', id, observation}, 'Observation saved for ' + id + '.', 'source-choice', () => { sourceId = id; });
+    action({action: proposal ? 'observe' : 'create', id, observation}, 'Observation saved for ' + id + '.', 'source-choice', () => { sourceId = id; });
   });
   return form;
 }
@@ -157,6 +166,7 @@ function tasksEditor(tasks) {
 
 function draftForm(proposal) {
   const existing = state.drafts.find(draft => draft.proposal === proposal.id);
+  const base = {source:proposal.observations.at(-1).hash, draft:existing?.hash??null, revision:proposal.revisions.at(-1)?.hash??null};
   const body = existing?.body || proposal.revisions.at(-1)?.body || {};
   const form = el('form', {class: 'fields'}, el('h3', {}, 'Prepare a Brief'),
     p('The editor saves a draft against the latest observation. A new draft needs a fresh review.'),
@@ -170,7 +180,7 @@ function draftForm(proposal) {
       label: row.elements['task-label'].value, owner: row.elements.owner.value,
       due: row.elements.due.value || 'Unscheduled', done: row.elements.done.checked
     }));
-    action({action:'draft', id:proposal.id, body:{
+    action({action:'draft', id:proposal.id, base, body:{
       summary:fields.get('summary'), tradeoffs:fields.get('tradeoffs'), unknowns:fields.get('unknowns'), tasks
     }}, 'Draft saved. It is available in the Review queue.', 'source-choice');
   });
@@ -188,7 +198,7 @@ function observationDetails(observation) {
 function sourceDesk() {
   if (sourceId === null) sourceId = state.proposals[0]?.id || '';
   const proposal = proposalById(sourceId);
-  const choice = picker('proposal', [['', 'New fixture proposal'], ...state.proposals.map(item => [item.id,titleOf(item)])], proposal?.id || '');
+  const choice = picker('proposal', [['', 'New proposal'], ...state.proposals.map(item => [item.id,titleOf(item)])], proposal?.id || '');
   choice.id = 'source-choice';
   choice.addEventListener('change', () => { sourceId = choice.value; reopen('source-choice'); });
   return stack(title('Source desk'), label('Proposal', choice),
@@ -256,22 +266,41 @@ function outbox() {
 }
 
 function portability() {
-  const empty = !state.proposals.length && !state.drafts.length && !state.jobs.length;
-  const file = el('input', {type:'file', accept:'.json,application/json', required:true});
-  const form = el('form', {class:'fields'}, label('Backup JSON file', file),
-    el('button', {type:'submit', 'data-operation':true, 'data-blocked':!empty}, 'Restore backup'));
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    let envelope;
-    try { envelope = JSON.parse(await file.files[0].text()); }
-    catch { message('Choose a readable JSON backup file.', true); return; }
-    await mutate('/restore', envelope, 'Backup restored. The proposal tracker has been updated.', 'portability-heading');
+  const empty = !state.proposals.length && !state.drafts.length && !state.jobs.length && !state.audit.length;
+  const file = el('input', {type:'file', accept:'.json,application/json'});
+  const result = el('div', {class:'stack',role:'status','aria-live':'polite','aria-atomic':'true'});
+  const actions = el('div', {class:'actions'});
+  file.addEventListener('change', async () => {
+    actions.replaceChildren();
+    result.replaceChildren();
+    const selected=file.files[0];
+    if(!selected)return;
+    const stillSelected=()=>file.isConnected && file.files[0]===selected;
+    result.textContent='Checking the backup…';
+    try {
+      if(selected.size>4*1024*1024)throw new Error('For files over 4 MiB, use the local file recovery command in the README.');
+      let envelope;
+      try { envelope=JSON.parse(await selected.text()); }
+      catch { throw new Error('Choose a readable JSON backup file.'); }
+      if(!stillSelected())return;
+      const summary=await request('/archive-preview',envelope);
+      if(!stillSelected())return;
+      result.replaceChildren(el('h4',{},'Backup verified'),
+        p(summary.proposals+' proposals · '+summary.observations+' source observations · '+summary.revisions+' published revisions'),
+        p('Rules revisions: '+summary.rules),meta('SHA-256 · '+summary.sha256));
+      if(empty)actions.append(button('Restore this backup',{'data-operation':true,onclick:()=>
+        mutate('/restore',envelope,'Backup restored. The proposal tracker has been updated.','portability-heading')}));
+      setControls(actions);
+    } catch(error) {
+      if(stillSelected())result.textContent='Backup could not be verified. '+error.message;
+    }
   });
   return stack(title('Portability'), panel(el('h3', {}, 'Export published records'),
     p('Download a versioned JSON backup of published proposals, observations, revisions and rules.'),
     el('a', {href:'/export', download:'xaocommons-public-backup.json', class:'button secondary'}, 'Download backup')),
-    panel(el('h3', {}, 'Restore an empty instance'),
-      p(empty ? 'Choose a backup to validate and restore.' : 'This instance contains editorial records. Restore requires an empty instance.'), form));
+    panel(el('h3', {}, 'Check a backup'),
+      p(empty ? 'Choose a file to check its contents before restoring it here.' : 'You can check a backup here. Restore requires an empty instance.'),
+      el('div',{class:'fields'},label('Backup JSON file',file),result,actions)));
 }
 
 function mount() {

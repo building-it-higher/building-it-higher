@@ -1,6 +1,6 @@
 @font-face { font-family: Manrope; src: url("/manrope.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --paper: light-dark(#f7f6f0, #111918);
   --sheet: light-dark(#fffef9, #192321);
   --ink: light-dark(#192d29, #edf3ec);
@@ -13,7 +13,7 @@
   --strong-rule: light-dark(#75887a, #85998d);
   --focus: light-dark(#006f9e, #8cdcff);
   --sans: Manrope, "Aptos", "Segoe UI", system-ui, sans-serif;
-  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --mono: var(--sans);
   --gutter: clamp(1rem, 3vw, 2.75rem);
   --shell: 86rem;
   --radius: .9rem;
@@ -23,6 +23,7 @@
   font: 100% / 1.56 var(--sans);
 }
 
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; } }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="dark"] { color-scheme: dark; }
 html[data-reading="large"] { font-size: 115%; }
