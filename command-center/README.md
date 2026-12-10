@@ -47,7 +47,23 @@ node start.mjs --empty
 
 Choose the file in the console’s Portability tab to inspect it. A read-only check validates the schema, references, public fields, revision hashes and envelope checksum. The preview shows counts of proposals, observations, published revisions and rules, plus the catalog SHA-256. On an empty instance, choose **Restore this backup** to apply it. The server revalidates the archive and the destination under its write lock. The archive has no signature. Keep a trusted backup copy separately. Device settings, drafts and queues remain local.
 
-The normal build writes public assets to `dist/`. Set `XAO_EXPORT_FILE` to an exported archive to build your reviewed catalog. A static server must serve module files as JavaScript. Apply the security headers in `lib/http.mjs` at the static host. The optional `worker.mjs` adapter serves the same output through an assets binding named ASSETS. A host owner controls deployment and TLS.
+### Local file recovery
+
+Browser uploads support up to 4 MiB and 2,000 proposals. For a larger export, use the local file command in this directory. It reads the backup into memory and checks the same public schema, revision hashes and source references. With only the filename it prints the verified catalog checksum. Adding a new directory path writes the recovered data and reads its checksum back from disk. Use a trusted copy of the exported file and an existing parent directory.
+
+```powershell
+node recover.mjs public-briefs.json
+$recovered = Join-Path $env:TEMP ('xaocommons-recovered-' + [guid]::NewGuid())
+node recover.mjs public-briefs.json $recovered
+if ($LASTEXITCODE -eq 0) {
+  $env:XAO_DATA = $recovered
+  $env:XAO_PUBLIC_PORT = '4183'
+  $env:XAO_OPERATOR_PORT = '4184'
+  node start.mjs
+}
+```
+
+The normal build writes public assets to `dist/`. Set `XAO_EXPORT_FILE` to an exported archive to build your reviewed catalog, including archives above the browser upload limits. A static server must serve module files as JavaScript. Apply the security headers in `lib/http.mjs` at the static host. The optional `worker.mjs` adapter serves the same output through an assets binding named ASSETS. A host owner controls deployment and TLS.
 
 Local working data lives under `.local/` unless XAO_DATA is set. File replacement is atomic and an exclusive writer lock serializes updates. If a process dies during a write, stop every writer and preserve the directory before inspecting a remaining state.json.lock. Restore a verified export to a fresh directory if the state is uncertain. File locks and JSON storage suit the single-machine pilot.
 

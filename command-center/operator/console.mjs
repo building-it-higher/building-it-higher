@@ -278,7 +278,7 @@ function portability() {
     const stillSelected=()=>file.isConnected && file.files[0]===selected;
     result.textContent='Checking the backup…';
     try {
-      if(selected.size>4*1024*1024)throw new Error('Choose a backup of 4 MiB or less.');
+      if(selected.size>4*1024*1024)throw new Error('For files over 4 MiB, use the local file recovery command in the README.');
       let envelope;
       try { envelope=JSON.parse(await selected.text()); }
       catch { throw new Error('Choose a readable JSON backup file.'); }
